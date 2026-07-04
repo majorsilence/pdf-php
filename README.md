@@ -149,4 +149,4 @@ Packagist picks up the new tag automatically within a few minutes via the webhoo
 
 ## License
 
-Triple-licensed under [MIT](LICENSE-MIT), [Apache-2.0](LICENSE-APACHE), and [BSD-2-Clause](LICENSE-BSD). Choose whichever suits your project.
+Triple-licensed under [MIT](LICENSE-MIT), [Apache-2.0](LICENSE-APACHE), and [BSD-3-Clause](LICENSE-BSD). Choose whichever suits your project.
