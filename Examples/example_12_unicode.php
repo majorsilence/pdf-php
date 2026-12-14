@@ -3,7 +3,7 @@
  * Example 12 — Unicode Text
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_12_unicode.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_12_unicode.php
  *   PDFNATIVE_LIB=... UNICODE_FONT_PATH=/path/to/NotoSans-Regular.ttf php example_12_unicode.php
  */
 
@@ -16,7 +16,23 @@ use MajorsilencePdf\PdfStyle;
 $libPath = getenv('PDFNATIVE_LIB');
 if (!$libPath) exit("Set PDFNATIVE_LIB to the path of the pdfnative shared library.\n");
 
-$uniFont   = getenv('UNICODE_FONT_PATH') ?: '';
+// The built-in PDF fonts only cover Windows-1252, so this text needs an embedded TrueType font.
+$uniFont = getenv('UNICODE_FONT_PATH') ?: '';
+if ($uniFont === '') {
+    foreach ([
+        '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+        '/usr/share/fonts/dejavu/DejaVuSans.ttf',
+        '/usr/share/fonts/TTF/DejaVuSans.ttf',
+        '/Library/Fonts/Arial Unicode.ttf',
+        'C:/Windows/Fonts/arial.ttf',
+    ] as $candidate) {
+        if (is_file($candidate)) { $uniFont = $candidate; break; }
+    }
+}
+if (!is_file($uniFont)) {
+    fwrite(STDERR, "Set UNICODE_FONT_PATH to a TrueType font that covers the sample text (e.g. DejaVuSans.ttf).\n");
+    exit(1);
+}
 $outputDir = __DIR__ . '/output';
 if (!is_dir($outputDir)) mkdir($outputDir, 0755, true);
 $lib = PdfLibrary::load($libPath);
@@ -40,15 +56,12 @@ $canvas = $doc->addPage($W, $H);
 $h = new PdfStyle($lib); $h->setSize(18)->setBold();
 $canvas->drawText('Unicode Text Rendering', 72, 50, $h); $h->close();
 
-if ($uniFont && file_exists($uniFont)) {
-    $s = new PdfStyle($lib); $s->setSize(9)->setColor(80, 80, 80);
-    $canvas->drawText('Using font: ' . basename($uniFont), 72, 72, $s); $s->close();
-}
+$s = new PdfStyle($lib); $s->setSize(9)->setColor(80, 80, 80);
+$canvas->drawText('Using font: ' . basename($uniFont), 72, 72, $s); $s->close();
 
 $y     = 90.0;
 $lblS  = new PdfStyle($lib); $lblS->setSize(8)->setColor(100, 100, 100);
-$smpS  = new PdfStyle($lib); $smpS->setSize(12);
-if ($uniFont && file_exists($uniFont)) $smpS->setFontFile($uniFont);
+$smpS  = new PdfStyle($lib); $smpS->setSize(12)->setFontFile($uniFont);
 
 foreach ($samples as [$script, $text]) {
     $canvas->drawText($script, 72, $y, $lblS);  $y += 12;

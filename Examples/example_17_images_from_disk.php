@@ -3,7 +3,7 @@
  * Example 17 — Images from Disk
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so \
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so \
  *   IMAGE_DIR=/path/to/photos \
  *   php example_17_images_from_disk.php
  */

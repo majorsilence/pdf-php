@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Demonstrates font sizes, bold, italic, colours, alignment, and decorations.
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_02_text_styles.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_02_text_styles.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';

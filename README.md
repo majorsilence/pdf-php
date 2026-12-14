@@ -43,13 +43,15 @@ ffi.enable=true
 
 ### Get the pdfnative shared library
 
-Download the native library from a [Majorsilence Reporting release](https://github.com/majorsilence/Reporting/releases) (`majorsilence-pdf-pdfnative-linux.zip`, `-osx.zip`, or `-windows.zip`) and extract it. The directory contains the shared library and all its sibling libraries.
+Download the native library from a [Majorsilence Reporting release](https://github.com/majorsilence/Reporting/releases) and extract it. The asset is named `<version>-majorsilence-pdfnative-<platform>.zip`, where `<platform>` is `linux-x64`, `linux-arm64`, `osx`, `windows-x64` or `windows-arm64`. Keep the extracted files together in one directory.
 
 | Platform | Library filename |
 |---|---|
-| Linux | `libpdfnative.so` |
-| macOS | `libpdfnative.dylib` |
+| Linux | `pdfnative.so` |
+| macOS | `pdfnative.dylib` |
 | Windows | `pdfnative.dll` |
+
+On Linux the library needs ICU (for example the `libicu-dev` package on Debian or Ubuntu); without it PHP is terminated on first use. If you cannot install ICU, set `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` in the environment before starting PHP.
 
 ---
 
@@ -62,7 +64,7 @@ use MajorsilencePdf\PdfLibrary;
 use MajorsilencePdf\PdfDocument;
 use MajorsilencePdf\PdfStyle;
 
-$lib = PdfLibrary::load('/path/to/libpdfnative.so');
+$lib = PdfLibrary::load('/path/to/pdfnative.so');
 
 $doc = new PdfDocument($lib);
 $doc->setTitle('Hello World');
@@ -92,7 +94,7 @@ use MajorsilencePdf\PdfLibrary;
 use MajorsilencePdf\PdfDocument;
 use MajorsilencePdf\PdfTable;
 
-$lib = PdfLibrary::load('/path/to/libpdfnative.so');
+$lib = PdfLibrary::load('/path/to/pdfnative.so');
 
 $doc = new PdfDocument($lib);
 $canvas = $doc->addPage(595.28, 841.89);
@@ -116,11 +118,26 @@ $doc->close();
 
 Or write to memory instead of a file with `$doc->saveToMemory()`, which returns the PDF as a binary string.
 
-On Linux, pre-load the library directory before starting PHP so that the .NET runtime's sibling libraries are on `LD_LIBRARY_PATH`:
+## Images
 
-```bash
-export LD_LIBRARY_PATH=/path/to/pdfnative-dir:$LD_LIBRARY_PATH
+`drawImage` takes JPEG bytes or raw RGB24 bytes, the source size in pixels, and the position and size on the page in points. For JPEG the pixel size may be `0, 0`, in which case it is read from the data.
+
+```php
+$canvas->drawImage(file_get_contents('photo.jpg'), 0, 0, 72, 100, 200, 150, true);
 ```
+
+## Fonts and Unicode
+
+The built-in fonts (Helvetica and friends) only cover Windows-1252; drawing any other character with them throws a `RuntimeException`. For other scripts and symbols, embed a TrueType font:
+
+```php
+$style = new PdfStyle($lib);
+$style->setFontFile('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf');
+$canvas->drawText('Ελληνικά — Привет', 72, 100, $style);
+$style->close();
+```
+
+Table cells use the built-in font, so they are limited to Windows-1252.
 
 ---
 
@@ -129,7 +146,20 @@ export LD_LIBRARY_PATH=/path/to/pdfnative-dir:$LD_LIBRARY_PATH
 See the [`Examples/`](Examples) directory for 18 ready-to-run scripts covering text styles, shapes, images, custom fonts, Unicode/RTL text, invoices, dashboards, password protection, table layout, and PDF merging. Each expects `PDFNATIVE_LIB` set to the path of the shared library:
 
 ```bash
-PDFNATIVE_LIB=/path/to/libpdfnative.so php Examples/example_01_hello_world.php
+PDFNATIVE_LIB=/path/to/pdfnative.so php Examples/example_01_hello_world.php
+```
+
+The Unicode and RTL examples need a TrueType font; they use DejaVu Sans if it is installed, or set `UNICODE_FONT_PATH` / `RTL_FONT_PATH`.
+
+---
+
+## Tests
+
+The tests run against the real native library. They need `qpdf` and DejaVu Sans (or `TEST_FONT_PATH`), and fail rather than skip when something is missing.
+
+```bash
+composer install
+PDFNATIVE_LIB=/path/to/pdfnative.so composer test
 ```
 
 ---

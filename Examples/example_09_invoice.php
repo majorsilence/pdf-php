@@ -3,7 +3,7 @@
  * Example 09 — Invoice
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_09_invoice.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_09_invoice.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';
@@ -30,7 +30,7 @@ $doc->setAuthor('Acme Corporation');
 $canvas = $doc->addPage($W, $H);
 
 // Header band
-$canvas->drawRect(0, 0, $W, 100, $br, $bg, $bb, true, 0, 0, 0, 0, false);
+$canvas->drawRect(0, 0, $W, 100, [$br, $bg, $bb]);
 $s = new PdfStyle($lib); $s->setSize(28)->setBold()->setColor(255, 255, 255);
 $canvas->drawText('ACME CORPORATION', $margin, 30, $s); $s->close();
 $s = new PdfStyle($lib); $s->setSize(11)->setColor(180, 210, 255);

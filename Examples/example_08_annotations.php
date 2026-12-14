@@ -3,7 +3,7 @@
  * Example 08 — Annotations (Hyperlinks)
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_08_annotations.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_08_annotations.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';

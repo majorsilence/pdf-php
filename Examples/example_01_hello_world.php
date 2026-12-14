@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Creates a single A4 page PDF with a title and body text.
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_01_hello_world.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_01_hello_world.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';

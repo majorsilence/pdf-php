@@ -3,7 +3,7 @@
  * Example 11 — Font Registry
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so \
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so \
  *   FONT_DIR=/usr/share/fonts/truetype/liberation \
  *   php example_11_font_registry.php
  */

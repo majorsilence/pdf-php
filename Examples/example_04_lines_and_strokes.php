@@ -3,7 +3,7 @@
  * Example 04 — Lines and Strokes
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_04_lines_and_strokes.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_04_lines_and_strokes.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';
@@ -35,7 +35,7 @@ $label->setSize(10);
 
 $y = 80.0;
 
-$canvas->drawText('Line widths (0.5 → 6 pt)', 72, $y, $label);
+$canvas->drawText('Line widths (0.5 to 6 pt)', 72, $y, $label);
 $y += 16;
 foreach ([0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0] as $w) {
     $canvas->drawLine(72, $y, 420, $y, 0, 0, 0, $w);

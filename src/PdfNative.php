@@ -11,9 +11,9 @@ namespace MajorsilencePdf;
  * (php.ini: extension=ffi, ffi.enable=true) — no subprocess is spawned,
  * no .NET runtime is required on the host.
  *
- * Platform-specific library filenames:
- *   Linux:   libpdfnative.so
- *   macOS:   libpdfnative.dylib
+ * Library filenames in the Majorsilence Reporting release assets:
+ *   Linux:   pdfnative.so
+ *   macOS:   pdfnative.dylib
  *   Windows: pdfnative.dll
  *
  * Usage:
@@ -21,7 +21,7 @@ namespace MajorsilencePdf;
  *   use MajorsilencePdf\PdfLibrary;
  *   use MajorsilencePdf\PdfDocument;
  *
- *   $lib = PdfLibrary::load('/path/to/libpdfnative.so');
+ *   $lib = PdfLibrary::load('/path/to/pdfnative.so');
  *
  *   $doc = new PdfDocument($lib);
  *   $doc->setTitle('My Report');
@@ -72,6 +72,9 @@ class PdfLibrary
                         uint8_t fill_r, uint8_t fill_g, uint8_t fill_b, int has_fill,
                         uint8_t stroke_r, uint8_t stroke_g, uint8_t stroke_b,
                         float stroke_width, int has_stroke);
+        int         pdf_canvas_draw_image(void* canvas, uint8_t* data, int data_len,
+                        int pixel_width, int pixel_height, int is_jpeg,
+                        float x, float y, float w, float h);
         int         pdf_canvas_draw_table(void* canvas, void* table, float x, float y);
         int         pdf_canvas_add_link(void* canvas, float x, float y,
                         float width, float height, const char* uri);
@@ -117,9 +120,17 @@ class PdfLibrary
         $ffi = \FFI::cdef(self::C_DECLS, $lib_path);
         $ret = $ffi->pdf_init();
         if ($ret !== 0) {
-            throw new \RuntimeException('pdf_init failed: ' . \FFI::string($ffi->pdf_last_error()));
+            throw new \RuntimeException('pdf_init failed: ' . self::lastError($ffi));
         }
         return $ffi;
+    }
+
+    /** The message for the most recent native error. */
+    public static function lastError(\FFI $ffi): string
+    {
+        // PHP's FFI already converts a `const char*` return value to a string,
+        // so passing it to FFI::string() throws a TypeError.
+        return (string) $ffi->pdf_last_error();
     }
 }
 
@@ -261,7 +272,7 @@ class PdfDocument
     /** @throws \RuntimeException */
     private function throwLastError(string $fn): never
     {
-        throw new \RuntimeException("{$fn} failed: " . \FFI::string($this->ffi->pdf_last_error()));
+        throw new \RuntimeException("{$fn} failed: " . PdfLibrary::lastError($this->ffi));
     }
 }
 
@@ -290,7 +301,8 @@ class PdfCanvas
 
     /**
      * Draw word-wrapped text in a box.
-     * Returns the index of the first character that did not fit.
+     * Returns the offset of the first character that did not fit. The offset counts
+     * characters (UTF-16 code units), not bytes: use mb_substr(), not substr().
      */
     public function drawTextbox(
         string   $text,
@@ -380,6 +392,50 @@ class PdfCanvas
         return $this;
     }
 
+    /**
+     * Draw an image with its top-left corner at ($x, $y), scaled to $width x $height points.
+     *
+     * @param string $data        JPEG bytes, or raw RGB24 bytes (pixelWidth * pixelHeight * 3).
+     * @param int    $pixelWidth  Source width in pixels (0 = read it from the JPEG header).
+     * @param int    $pixelHeight Source height in pixels (0 = read it from the JPEG header).
+     * @param bool   $isJpeg      true if $data is JPEG, false if raw RGB24.
+     */
+    public function drawImage(
+        string $data,
+        int    $pixelWidth,
+        int    $pixelHeight,
+        float  $x, float  $y, float  $width, float  $height,
+        bool   $isJpeg = false,
+    ): static {
+        $len = strlen($data);
+        if ($len === 0) {
+            throw new \RuntimeException('pdf_canvas_draw_image failed: image data is empty');
+        }
+        // The native library writes the dimensions as given; 0 x 0 yields an unreadable image.
+        if ($isJpeg && ($pixelWidth <= 0 || $pixelHeight <= 0)) {
+            $info = @getimagesizefromstring($data);
+            if ($info === false || $info[2] !== IMAGETYPE_JPEG) {
+                throw new \RuntimeException('pdf_canvas_draw_image failed: data is not a JPEG image');
+            }
+            [$pixelWidth, $pixelHeight] = $info;
+        }
+        if (!$isJpeg && $len !== $pixelWidth * $pixelHeight * 3) {
+            throw new \RuntimeException(
+                'pdf_canvas_draw_image failed: raw RGB24 data must be pixelWidth * pixelHeight * 3 bytes',
+            );
+        }
+        $buf = $this->ffi->new("uint8_t[{$len}]");
+        \FFI::memcpy($buf, $data, $len);
+        $this->checkResult(
+            $this->ffi->pdf_canvas_draw_image(
+                $this->handle, $buf, $len, $pixelWidth, $pixelHeight, $isJpeg ? 1 : 0,
+                $x, $y, $width, $height,
+            ),
+            'pdf_canvas_draw_image',
+        );
+        return $this;
+    }
+
     /** Add a clickable hyperlink over the given rectangle. */
     public function addLink(float $x, float $y, float $width, float $height, string $uri): static
     {
@@ -408,7 +464,7 @@ class PdfCanvas
     /** @throws \RuntimeException */
     private function throwLastError(string $fn): never
     {
-        throw new \RuntimeException("{$fn} failed: " . \FFI::string($this->ffi->pdf_last_error()));
+        throw new \RuntimeException("{$fn} failed: " . PdfLibrary::lastError($this->ffi));
     }
 }
 
@@ -425,7 +481,7 @@ class PdfStyle
     {
         $h = $ffi->pdf_style_create();
         if ($h === null) {
-            throw new \RuntimeException('pdf_style_create failed: ' . \FFI::string($ffi->pdf_last_error()));
+            throw new \RuntimeException('pdf_style_create failed: ' . PdfLibrary::lastError($ffi));
         }
         $this->h = $h;
     }
@@ -512,13 +568,16 @@ class PdfTable
     public function __construct(private readonly \FFI $ffi, array $colWidths)
     {
         $n   = count($colWidths);
-        $arr = \FFI::new("float[{$n}]");
+        if ($n === 0) {
+            throw new \RuntimeException('pdf_table_create failed: at least one column is required');
+        }
+        $arr = $ffi->new("float[{$n}]");
         foreach ($colWidths as $i => $w) {
             $arr[$i] = (float) $w;
         }
         $h = $ffi->pdf_table_create($arr, $n);
         if ($h === null) {
-            throw new \RuntimeException('pdf_table_create failed: ' . \FFI::string($ffi->pdf_last_error()));
+            throw new \RuntimeException('pdf_table_create failed: ' . PdfLibrary::lastError($ffi));
         }
         $this->handle = $h;
     }
@@ -555,12 +614,12 @@ class PdfTable
         foreach ($cells as $cell) {
             $ret = $this->ffi->pdf_table_stage_cell($this->handle, $cell);
             if ($ret !== 0) {
-                throw new \RuntimeException('pdf_table_stage_cell failed: ' . \FFI::string($this->ffi->pdf_last_error()));
+                throw new \RuntimeException('pdf_table_stage_cell failed: ' . PdfLibrary::lastError($this->ffi));
             }
         }
         $ret = $this->ffi->pdf_table_commit_row($this->handle);
         if ($ret !== 0) {
-            throw new \RuntimeException('pdf_table_commit_row failed: ' . \FFI::string($this->ffi->pdf_last_error()));
+            throw new \RuntimeException('pdf_table_commit_row failed: ' . PdfLibrary::lastError($this->ffi));
         }
         return $this;
     }
@@ -592,7 +651,7 @@ class PdfMerger
     {
         $h = $ffi->pdf_merge_create();
         if ($h === null) {
-            throw new \RuntimeException('pdf_merge_create failed: ' . \FFI::string($ffi->pdf_last_error()));
+            throw new \RuntimeException('pdf_merge_create failed: ' . PdfLibrary::lastError($ffi));
         }
         $this->handle = $h;
     }
@@ -601,11 +660,14 @@ class PdfMerger
     public function addBytes(string $data): static
     {
         $len = strlen($data);
-        $buf = \FFI::new("uint8_t[{$len}]");
+        if ($len === 0) {
+            throw new \RuntimeException('pdf_merge_add_bytes failed: PDF data is empty');
+        }
+        $buf = $this->ffi->new("uint8_t[{$len}]");
         \FFI::memcpy($buf, $data, $len);
         $ret = $this->ffi->pdf_merge_add_bytes($this->handle, $buf, $len);
         if ($ret !== 0) {
-            throw new \RuntimeException('pdf_merge_add_bytes failed: ' . \FFI::string($this->ffi->pdf_last_error()));
+            throw new \RuntimeException('pdf_merge_add_bytes failed: ' . PdfLibrary::lastError($this->ffi));
         }
         return $this;
     }
@@ -614,7 +676,7 @@ class PdfMerger
     {
         $ret = $this->ffi->pdf_merge_save_file($this->handle, $path);
         if ($ret !== 0) {
-            throw new \RuntimeException('pdf_merge_save_file failed: ' . \FFI::string($this->ffi->pdf_last_error()));
+            throw new \RuntimeException('pdf_merge_save_file failed: ' . PdfLibrary::lastError($this->ffi));
         }
     }
 

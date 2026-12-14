@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Draws lines, rectangles (filled/stroked/both), and ellipses.
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_03_shapes.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_03_shapes.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';

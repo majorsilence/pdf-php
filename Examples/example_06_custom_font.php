@@ -3,7 +3,7 @@
  * Example 06 — Custom Font
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so \
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so \
  *   CUSTOM_FONT_PATH=/path/to/MyFont.ttf \
  *   php example_06_custom_font.php
  */

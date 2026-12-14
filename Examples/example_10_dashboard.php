@@ -3,7 +3,7 @@
  * Example 10 — Dashboard
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_10_dashboard.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_10_dashboard.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';
@@ -28,7 +28,7 @@ $doc->setTitle('Q4 2025 Sales Dashboard');
 $canvas = $doc->addPage($W, $H);
 
 // Title bar
-$canvas->drawRect(0, 0, $W, 52, 30, 30, 50, true, 0, 0, 0, 0, false);
+$canvas->drawRect(0, 0, $W, 52, [30, 30, 50]);
 $s = new PdfStyle($lib); $s->setSize(18)->setBold()->setColor(255, 255, 255);
 $canvas->drawText('Q4 2025  ·  Sales Dashboard', $margin, 16, $s); $s->close();
 $s = new PdfStyle($lib); $s->setSize(9)->setColor(160, 180, 220);
@@ -46,7 +46,7 @@ foreach ($kpis as $i => [$title, $value, $delta, [$r, $g, $b]]) {
     $col = $i % 2; $row = intdiv($i, 2);
     $bx  = $margin + $col * ($tileW + 8);
     $by  = 62 + $row * ($tileH + 8);
-    $canvas->drawRect($bx, $by, $tileW, $tileH, $r, $g, $b, true, 0, 0, 0, 0, false);
+    $canvas->drawRect($bx, $by, $tileW, $tileH, [$r, $g, $b]);
     $s = new PdfStyle($lib); $s->setSize(8)->setColor(200, 220, 255);
     $canvas->drawText($title, $bx + 6, $by + 10, $s); $s->close();
     $s = new PdfStyle($lib); $s->setSize(20)->setBold()->setColor(255, 255, 255);
@@ -91,7 +91,7 @@ foreach ($revenues as $i => $rev) {
     $bx = $margin + $gap + $i * ($barW + $gap);
     $bh = $chartH * $rev / $maxRev;
     $by = $chartBot - $bh;
-    $canvas->drawRect($bx, $by, $barW, $bh, 26, 86, 160, true, 0, 0, 0, 0, false);
+    $canvas->drawRect($bx, $by, $barW, $bh, [26, 86, 160]);
     $canvas->drawText("\${$rev}M", $bx + 2, $by - 12, $lbl);
     $canvas->drawText($quarters[$i], $bx + 12, $chartBot + 6, $lbl);
 }
@@ -113,7 +113,7 @@ $xCur      = $margin;
 $ws = new PdfStyle($lib); $ws->setSize(8)->setColor(255, 255, 255);
 foreach ($products as [$name, $pct, [$r, $g, $b]]) {
     $segW = $barTotalW * $pct / 100;
-    $canvas->drawRect($xCur, $mixY, $segW, 22, $r, $g, $b, true, 0, 0, 0, 0, false);
+    $canvas->drawRect($xCur, $mixY, $segW, 22, [$r, $g, $b]);
     if ($segW > 30) $canvas->drawText("{$pct}%", $xCur + 4, $mixY + 7, $ws);
     $xCur += $segW;
 }
@@ -122,7 +122,7 @@ $mixY += 30;
 $ls = new PdfStyle($lib); $ls->setSize(9);
 foreach ($products as $i => [$name, $pct, [$r, $g, $b]]) {
     $lx = $margin + $i * 115;
-    $canvas->drawRect($lx, $mixY, 10, 10, $r, $g, $b, true, 0, 0, 0, 0, false);
+    $canvas->drawRect($lx, $mixY, 10, 10, [$r, $g, $b]);
     $canvas->drawText("{$name} ({$pct}%)", $lx + 14, $mixY + 2, $ls);
 }
 $ls->close();

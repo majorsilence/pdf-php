@@ -3,7 +3,7 @@
  * Example 19 — Text Wrapping
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_19_text_wrapping.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_19_text_wrapping.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';
@@ -51,7 +51,7 @@ foreach ([
     $canvas->drawText($label, $margin, $y, $lblS); $y += 12;
     $s = new PdfStyle($lib); $s->setSize(11)->setAlignment($align);
     $canvas->drawTextbox($lorem, $margin, $y, $tw, 80, $s); $s->close();
-    $canvas->drawRect($margin, $y, $tw, 80, 0, 0, 0, false, 200, 200, 200, 0.3, true);
+    $canvas->drawRect($margin, $y, $tw, 80, null, [200, 200, 200], 0.3);
     $y += 92;
 }
 
@@ -59,11 +59,11 @@ foreach ([
 $canvas->drawText('Narrow column (160 pt wide)', $margin, $y, $lblS); $y += 12;
 $s = new PdfStyle($lib); $s->setSize(10)->setAlignment(ALIGN_LEFT);
 $canvas->drawTextbox($lorem, $margin, $y, 160, 200, $s); $s->close();
-$canvas->drawRect($margin, $y, 160, 200, 0, 0, 0, false, 200, 200, 200, 0.3, true);
+$canvas->drawRect($margin, $y, 160, 200, null, [200, 200, 200], 0.3);
 
 $s = new PdfStyle($lib); $s->setSize(10)->setAlignment(ALIGN_LEFT);
 $canvas->drawTextbox($lorem, $margin + 180, $y, 160, 200, $s); $s->close();
-$canvas->drawRect($margin + 180, $y, 160, 200, 0, 0, 0, false, 200, 200, 200, 0.3, true);
+$canvas->drawRect($margin + 180, $y, 160, 200, null, [200, 200, 200], 0.3);
 
 $lblS->close();
 $canvas->close();

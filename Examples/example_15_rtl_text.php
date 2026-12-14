@@ -3,7 +3,7 @@
  * Example 15 — RTL Text
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_15_rtl_text.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_15_rtl_text.php
  *   PDFNATIVE_LIB=... RTL_FONT_PATH=/path/to/NotoSansArabic.ttf php example_15_rtl_text.php
  */
 
@@ -17,7 +17,23 @@ use const MajorsilencePdf\ALIGN_RIGHT;
 $libPath = getenv('PDFNATIVE_LIB');
 if (!$libPath) exit("Set PDFNATIVE_LIB to the path of the pdfnative shared library.\n");
 
-$rtlFont   = getenv('RTL_FONT_PATH') ?: '';
+// The built-in PDF fonts only cover Windows-1252, so this text needs an embedded TrueType font.
+$rtlFont = getenv('RTL_FONT_PATH') ?: '';
+if ($rtlFont === '') {
+    foreach ([
+        '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+        '/usr/share/fonts/dejavu/DejaVuSans.ttf',
+        '/usr/share/fonts/TTF/DejaVuSans.ttf',
+        '/Library/Fonts/Arial Unicode.ttf',
+        'C:/Windows/Fonts/arial.ttf',
+    ] as $candidate) {
+        if (is_file($candidate)) { $rtlFont = $candidate; break; }
+    }
+}
+if (!is_file($rtlFont)) {
+    fwrite(STDERR, "Set RTL_FONT_PATH to a TrueType font that covers the sample text (e.g. DejaVuSans.ttf).\n");
+    exit(1);
+}
 $outputDir = __DIR__ . '/output';
 if (!is_dir($outputDir)) mkdir($outputDir, 0755, true);
 $lib = PdfLibrary::load($libPath);
@@ -38,20 +54,13 @@ $canvas = $doc->addPage($W, $H);
 $h = new PdfStyle($lib); $h->setSize(18)->setBold();
 $canvas->drawText('Right-to-Left Text', 72, 50, $h); $h->close();
 
-$info = new PdfStyle($lib); $info->setSize(10);
-if ($rtlFont && file_exists($rtlFont)) {
-    $info->setColor(0, 100, 0);
-    $canvas->drawText('RTL font: ' . basename($rtlFont), 72, 72, $info);
-} else {
-    $info->setColor(160, 80, 0);
-    $canvas->drawText('RTL_FONT_PATH not set. Glyphs may not render correctly.', 72, 72, $info);
-}
+$info = new PdfStyle($lib); $info->setSize(10)->setColor(0, 100, 0);
+$canvas->drawText('RTL font: ' . basename($rtlFont), 72, 72, $info);
 $info->close();
 
 $y     = 100.0;
-$lblS  = new PdfStyle($lib); $lblS->setSize(9)->setColor(100, 100, 100);
-$rtlS  = new PdfStyle($lib); $rtlS->setSize(14)->setAlignment(ALIGN_RIGHT);
-if ($rtlFont && file_exists($rtlFont)) $rtlS->setFontFile($rtlFont);
+$lblS  = new PdfStyle($lib); $lblS->setSize(9)->setColor(100, 100, 100)->setFontFile($rtlFont);
+$rtlS  = new PdfStyle($lib); $rtlS->setSize(14)->setAlignment(ALIGN_RIGHT)->setFontFile($rtlFont);
 
 foreach ($rtlSamples as [$label, $text]) {
     $canvas->drawText($label, 72, $y, $lblS); $y += 14;

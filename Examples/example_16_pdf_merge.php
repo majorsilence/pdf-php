@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Creates two PDF documents in memory and merges them into a single file.
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_05_merge.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_05_merge.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';

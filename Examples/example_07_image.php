@@ -5,7 +5,7 @@
  * Embeds a synthetic RGB24 image and (optionally) a JPEG from disk.
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_07_image.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_07_image.php
  *   PDFNATIVE_LIB=... JPEG_PATH=/path/to/photo.jpg php example_07_image.php
  */
 

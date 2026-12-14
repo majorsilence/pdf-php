@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Creates a styled table with a header, alternating row colours, and a border.
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_04_table.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_04_table.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';

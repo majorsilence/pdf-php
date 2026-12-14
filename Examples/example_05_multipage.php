@@ -3,7 +3,7 @@
  * Example 05 — Multi-Page Document
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_05_multipage.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_05_multipage.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';
@@ -28,7 +28,7 @@ $doc->setAuthor('Majorsilence PDF');
 
 // ── Page 1: Cover ─────────────────────────────────────────────────────────────
 $canvas = $doc->addPage($W, $H);
-$canvas->drawRect(0, 0, $W, 200, 26, 86, 160, true, 0, 0, 0, 0, false);
+$canvas->drawRect(0, 0, $W, 200, [26, 86, 160]);
 $s = new PdfStyle($lib);
 $s->setSize(32)->setBold()->setColor(255, 255, 255);
 $canvas->drawText('Annual Report 2025', 72, 80, $s); $s->close();
@@ -71,7 +71,7 @@ $metrics = [
 foreach ($metrics as $i => [$name, $value]) {
     $col = $i % 2; $row = intdiv($i, 2);
     $bx = 72 + $col * 230; $by = 220 + $row * 80;
-    $canvas->drawRect($bx, $by, 210, 65, 240, 245, 252, true, 200, 210, 230, 0.5, true);
+    $canvas->drawRect($bx, $by, 210, 65, [240, 245, 252], [200, 210, 230], 0.5);
     $s = new PdfStyle($lib); $s->setSize(10)->setColor(80, 80, 80);
     $canvas->drawText($name, $bx + 10, $by + 14, $s); $s->close();
     $s = new PdfStyle($lib); $s->setSize(20)->setBold()->setColor(26, 86, 160);

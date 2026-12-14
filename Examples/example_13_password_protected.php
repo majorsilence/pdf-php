@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Creates an AES-256 password-protected PDF.
  *
  * Usage:
- *   PDFNATIVE_LIB=/path/to/libpdfnative.so php example_06_security.php
+ *   PDFNATIVE_LIB=/path/to/pdfnative.so php example_06_security.php
  */
 
 require_once __DIR__ . '/../src/PdfNative.php';
