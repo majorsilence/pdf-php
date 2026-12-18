@@ -109,13 +109,28 @@ class PdfLibrary
         const char* pdf_last_error(void);
     C;
 
+    /** PDFNATIVE_LIB if it is set, otherwise the library installed by vendor/bin/majorsilence-pdf-install. */
+    private static function defaultPath(): string
+    {
+        $env = getenv('PDFNATIVE_LIB');
+        if (is_string($env) && $env !== '') {
+            return $env;
+        }
+        $path = NativeInstaller::libraryPath();
+        if (!is_file($path)) {
+            throw new \RuntimeException('The pdfnative library is not installed. Run vendor/bin/majorsilence-pdf-install, or pass its path to load().');
+        }
+        return $path;
+    }
+
     /**
      * Load the shared library from $lib_path and initialize the engine.
      * Returns an \FFI instance to pass to PdfDocument, PdfStyle, etc.
      * @throws \RuntimeException on init failure
      */
-    public static function load(string $lib_path): \FFI
+    public static function load(?string $lib_path = null): \FFI
     {
+        $lib_path ??= self::defaultPath();
         putenv('PDFNATIVE_LIB_DIR=' . dirname((string) realpath($lib_path)));
         $ffi = \FFI::cdef(self::C_DECLS, $lib_path);
         $ret = $ffi->pdf_init();

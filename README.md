@@ -41,17 +41,28 @@ extension=ffi
 ffi.enable=true
 ```
 
-### Get the pdfnative shared library
+### Install the pdfnative library
 
-Download the native library from a [Majorsilence Reporting release](https://github.com/majorsilence/Reporting/releases) and extract it. The asset is named `<version>-majorsilence-pdfnative-<platform>.zip`, where `<platform>` is `linux-x64`, `linux-arm64`, `osx`, `windows-x64` or `windows-arm64`. Keep the extracted files together in one directory.
+Install the `pdfnative` library for your platform after `composer install` or `composer update`:
 
-| Platform | Library filename |
-|---|---|
-| Linux | `pdfnative.so` |
-| macOS | `pdfnative.dylib` |
-| Windows | `pdfnative.dll` |
+```bash
+vendor/bin/majorsilence-pdf-install
+```
 
-On Linux the library needs ICU (for example the `libicu-dev` package on Debian or Ubuntu); without it PHP is terminated on first use. If you cannot install ICU, set `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` in the environment before starting PHP.
+It downloads the library from the matching [Reporting release](https://github.com/majorsilence/Reporting/releases), checks it against the checksum in the package, and puts it in the package's `native` directory, where `load()` finds it. It does nothing when the right version is already there. It needs the PHP `zip` extension.
+
+Composer does not run commands of the packages it installs. To have it done on every install, add this to your own `composer.json`:
+
+```json
+"scripts": {
+    "post-install-cmd": "majorsilence-pdf-install",
+    "post-update-cmd": "majorsilence-pdf-install"
+}
+```
+
+To use your own copy, pass its path to `load()` or set `PDFNATIVE_LIB`. Keep the library next to its sibling libraries.
+
+On Linux the library needs glibc 2.34 or later (Ubuntu 22.04, Debian 12, RHEL 9) and ICU: `apt-get install libicu-dev`. Without ICU the process is terminated on first use; if you cannot install it, set `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` in the environment before starting it.
 
 ---
 
@@ -64,7 +75,7 @@ use MajorsilencePdf\PdfLibrary;
 use MajorsilencePdf\PdfDocument;
 use MajorsilencePdf\PdfStyle;
 
-$lib = PdfLibrary::load('/path/to/pdfnative.so');
+$lib = PdfLibrary::load();
 
 $doc = new PdfDocument($lib);
 $doc->setTitle('Hello World');
@@ -94,7 +105,7 @@ use MajorsilencePdf\PdfLibrary;
 use MajorsilencePdf\PdfDocument;
 use MajorsilencePdf\PdfTable;
 
-$lib = PdfLibrary::load('/path/to/pdfnative.so');
+$lib = PdfLibrary::load();
 
 $doc = new PdfDocument($lib);
 $canvas = $doc->addPage(595.28, 841.89);

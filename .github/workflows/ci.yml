@@ -60,3 +60,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Run native integration tests (fail if any are skipped)
         run: composer test
+
+  # The library as users get it: installed by bin/majorsilence-pdf-install, found by load().
+  installed:
+    name: Installed pdfnative / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ffi, zip
+          ini-values: ffi.enable=true
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: php bin/majorsilence-pdf-install
+      - run: php tests/bundled-smoke.php
